@@ -1,52 +1,25 @@
-import express from "express";
+import "dotenv/config";
+import app from "./app.js";
+import prisma from "./config/database.js";
 
-const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
-app.use(express.json());
+const server = app.listen(PORT, () => {
+  console.log("Servidor rodando na porta " + PORT);
+  console.log("Health check: http://localhost:" + PORT + "/health");
+  console.log("Usuários: http://localhost:" + PORT + "/users");
+  console.log("Matérias: http://localhost:" + PORT + "/subjects");
+  console.log("Questões: http://localhost:" + PORT + "/questions");
+});
 
-app.get("/health", (req, res) => {
-  res.status(200).json({
-    status: "OK",
-    message: "API do Gerador de Provas",
-    timestamp: new Date().toISOString(),
+async function shutdown(signal) {
+  console.log("Recebido " + signal + ". Encerrando...");
+
+  server.close(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
   });
-});
+}
 
-app.get("/users", (req, res) => {
-  const usuarios = [
-    {
-      id: 1,
-      nome: "Prof. Maria Silva",
-      email: "maria@escola.com",
-      papel: "PROFESSOR",
-      dataCriacao: "2024-01-15T10:00:00Z",
-    },
-    {
-      id: 2,
-      nome: "Admin João",
-      email: "joao@escola.com",
-      papel: "ADMIN",
-      dataCriacao: "2024-01-10T08:30:00Z",
-    },
-  ];
-
-  res.status(200).json({
-    success: true,
-    data: usuarios,
-    total: usuarios.length,
-  });
-});
-
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Rota ${req.method} ${req.originalUrl} não encontrada`,
-  });
-});
-
-app.listen(PORT, () => {
-  console.log(`Servidor rodando na porta ${PORT}`);
-  console.log(`Health check: http://localhost:${PORT}/health`);
-  console.log(`Usuários: http://localhost:${PORT}/users`);
-});
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
