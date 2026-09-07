@@ -1,0 +1,31 @@
+info:
+  name: Buscar questão por ID
+  type: http
+  seq: 19
+
+http:
+  method: GET
+  url: "{{baseUrl}}/questions/2"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Busca uma questão existente pelo ID", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.success).to.equal(true);
+          expect(res.body.data.id).to.equal(2);
+          expect(res.body.data.enunciado).to.equal(
+            "Qual comando SQL é utilizado para consultar dados?"
+          );
+          expect(res.body.data).to.have.property("subject");
+          expect(res.body.data).to.have.property("author");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

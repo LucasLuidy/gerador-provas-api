@@ -1,0 +1,41 @@
+info:
+  name: Criar questão válida
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/questions"
+  body:
+    type: json
+    data: |-
+      {
+        "enunciado": "Qual comando SQL é utilizado para consultar dados?",
+        "dificuldade": 1,
+        "respostaCorreta": "SELECT",
+        "subjectId": 2,
+        "authorId": 2
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Cria uma questão vinculada à matéria e ao autor", function () {
+          expect(res.status).to.equal(201);
+          expect(res.body.success).to.equal(true);
+          expect(res.body.data).to.have.property("id");
+          expect(res.body.data.enunciado).to.equal(
+            "Qual comando SQL é utilizado para consultar dados?"
+          );
+          expect(res.body.data.subject.id).to.equal(2);
+          expect(res.body.data.author.id).to.equal(2);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

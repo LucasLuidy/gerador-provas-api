@@ -1,0 +1,28 @@
+info:
+  name: Buscar usuário por ID
+  type: http
+  seq: 22
+
+http:
+  method: GET
+  url: "{{baseUrl}}/users/2"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Busca um usuário existente pelo ID", function () {
+          expect(res.status).to.equal(200);
+          expect(res.body.success).to.equal(true);
+          expect(res.body.data.id).to.equal(2);
+          expect(res.body.data.nome).to.equal("Prof. Ana Souza");
+          expect(res.body.data.email).to.equal("ana.souza@escola.com");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
