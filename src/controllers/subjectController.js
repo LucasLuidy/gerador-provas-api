@@ -1,217 +1,70 @@
 import * as subjectService from "../services/subjectService.js";
 
-const allowedPatchFields = ["nome", "ativa", "professorId"];
-
-function toPositiveInt(value) {
-  const number = Number(value);
-  return Number.isInteger(number) && number > 0 ? number : null;
-}
-
-function hasAllowedPatchField(body) {
-  return allowedPatchFields.some((field) => Object.hasOwn(body, field));
-}
-
-function hasInvalidSubjectFields({ nome, ativa }) {
-  return (
-    (nome !== undefined && (typeof nome !== "string" || !nome.trim())) ||
-    (ativa !== undefined && typeof ativa !== "boolean")
-  );
-}
-
-export const create = async (req, res) => {
+export async function create(req, res, next) {
   try {
-    const { nome, professorId, ativa } = req.body;
-    const professorIdNumber = toPositiveInt(professorId);
+    const data = await subjectService.createSubject(req.body);
 
-    if (
-      typeof nome !== "string" ||
-      !nome.trim() ||
-      !professorIdNumber ||
-      hasInvalidSubjectFields({ nome, ativa })
-    ) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Nome e professorId válido são obrigatórios; ativa deve ser booleana",
-      });
-    }
-
-    const result = await subjectService.createSubject({
-      nome,
-      professorId: professorIdNumber,
-      ativa,
-    });
-
-    if (!result.ok && result.reason === "PROFESSOR_NOT_FOUND") {
-      return res.status(404).json({
-        success: false,
-        message: `Professor com ID ${professorIdNumber} não encontrado`,
-      });
-    }
-
-    return res.status(201).json({
+    res.status(201).json({
       success: true,
       message: "Matéria criada com sucesso",
-      data: result.data,
+      data,
     });
   } catch (error) {
-    console.error("Erro ao criar matéria:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Erro ao criar matéria",
-    });
+    next(error);
   }
-};
+}
 
-export const getAll = async (_req, res) => {
+export async function getAll(_req, res, next) {
   try {
-    const subjects = await subjectService.getAllSubjects();
+    const data = await subjectService.getAllSubjects();
 
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
-      data: subjects,
-      total: subjects.length,
+      data,
+      total: data.length,
     });
   } catch (error) {
-    console.error("Erro ao listar matérias:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Erro ao listar matérias",
-    });
+    next(error);
   }
-};
+}
 
-export const getById = async (req, res) => {
+export async function getById(req, res, next) {
   try {
-    const subjectId = toPositiveInt(req.params.id);
+    const data = await subjectService.getSubjectById(req.params.id);
 
-    if (!subjectId) {
-      return res.status(400).json({
-        success: false,
-        message: "ID inválido. Deve ser um número inteiro positivo",
-      });
-    }
-
-    const subject = await subjectService.getSubjectById(subjectId);
-
-    if (!subject) {
-      return res.status(404).json({
-        success: false,
-        message: `Matéria com ID ${subjectId} não encontrada`,
-      });
-    }
-
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
-      data: subject,
+      data,
     });
   } catch (error) {
-    console.error("Erro ao buscar matéria:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Erro ao buscar matéria",
-    });
+    next(error);
   }
-};
+}
 
-export const update = async (req, res) => {
+export async function update(req, res, next) {
   try {
-    const subjectId = toPositiveInt(req.params.id);
+    const data = await subjectService.updateSubject(req.params.id, req.body);
 
-    if (!subjectId) {
-      return res.status(400).json({
-        success: false,
-        message: "ID inválido. Deve ser um número inteiro positivo",
-      });
-    }
-
-    if (!hasAllowedPatchField(req.body) || hasInvalidSubjectFields(req.body)) {
-      return res.status(400).json({
-        success: false,
-        message: "Envie ao menos um campo válido: nome, ativa ou professorId",
-      });
-    }
-
-    const data = { ...req.body };
-
-    if (Object.hasOwn(data, "professorId")) {
-      data.professorId = toPositiveInt(data.professorId);
-
-      if (!data.professorId) {
-        return res.status(400).json({
-          success: false,
-          message: "professorId deve ser um número inteiro positivo",
-        });
-      }
-    }
-
-    const result = await subjectService.updateSubject(subjectId, data);
-
-    if (!result.ok && result.reason === "NOT_FOUND") {
-      return res.status(404).json({
-        success: false,
-        message: `Matéria com ID ${subjectId} não encontrada`,
-      });
-    }
-
-    if (!result.ok && result.reason === "PROFESSOR_NOT_FOUND") {
-      return res.status(404).json({
-        success: false,
-        message: `Professor com ID ${data.professorId} não encontrado`,
-      });
-    }
-
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
       message: "Matéria atualizada com sucesso",
-      data: result.data,
+      data,
     });
   } catch (error) {
-    console.error("Erro ao atualizar matéria:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Erro ao atualizar matéria",
-    });
+    next(error);
   }
-};
+}
 
-export const remove = async (req, res) => {
+export async function remove(req, res, next) {
   try {
-    const subjectId = toPositiveInt(req.params.id);
+    const data = await subjectService.deleteSubject(req.params.id);
 
-    if (!subjectId) {
-      return res.status(400).json({
-        success: false,
-        message: "ID inválido. Deve ser um número inteiro positivo",
-      });
-    }
-
-    const result = await subjectService.deleteSubject(subjectId);
-
-    if (!result.ok && result.reason === "NOT_FOUND") {
-      return res.status(404).json({
-        success: false,
-        message: `Matéria com ID ${subjectId} não encontrada`,
-      });
-    }
-
-    if (!result.ok && result.reason === "SUBJECT_IN_USE") {
-      return res.status(409).json({
-        success: false,
-        message: "Matéria possui questões vinculadas",
-      });
-    }
-
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
       message: "Matéria removida com sucesso",
-      data: result.data,
+      data,
     });
   } catch (error) {
-    console.error("Erro ao remover matéria:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Erro ao remover matéria",
-    });
+    next(error);
   }
-};
+}
